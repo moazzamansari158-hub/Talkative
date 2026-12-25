@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://numambqmccpqmywheovv.supabase.co; connect-src 'self' https://numambqmccpqmywheovv.supabase.co wss://numambqmccpqmywheovv.supabase.co ws://localhost:5500 ws://127.0.0.1:5500; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talkative</title>
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#151112;color:#f5eeee;font-family:system-ui,sans-serif}
+  main{width:min(360px,90vw);box-sizing:border-box;padding:40px 28px;text-align:center;border-radius:22px;
+    background:rgba(44,35,37,.75);border:1px solid rgba(255,255,255,.1);box-shadow:0 0 90px rgba(194,37,92,.3)}
+  h1{margin:0 0 8px;font-size:40px}
+  p{color:#d8c9cb}
+  button{width:100%;min-height:48px;margin-top:16px;border:0;border-radius:12px;cursor:pointer;
+    font-size:16px;font-weight:600;color:#fff;background:linear-gradient(90deg,#c2255c,#b84a0c)}
+  button:hover{filter:brightness(1.12)}
+  button:focus-visible{outline:3px solid #ffb454;outline-offset:3px}
+  input{width:100%;box-sizing:border-box;min-height:48px;margin-top:8px;padding:0 14px;border-radius:12px;
+    border:1px solid #6b5558;background:#151112;color:#fff;font-size:16px}
+  main.wide{width:min(560px,94vw)}
+  #messages{height:45vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0;text-align:left}
+  .msg{max-width:80%;padding:9px 13px;border-radius:14px;background:#44363a;overflow-wrap:anywhere;white-space:pre-wrap;align-self:flex-start}
+  .mine{background:#a81f50;align-self:flex-end}
+  [hidden]{display:none !important}
+  body{background:radial-gradient(circle at 15% 20%,#4a1830,transparent 45%),radial-gradient(circle at 85% 85%,#4a2410,transparent 45%),#151112}
+  main.wide{width:min(900px,96vw);padding:22px}
+  main.wide h1{font-size:28px}
+  #chat{display:grid;grid-template-columns:240px 1fr;gap:14px;text-align:left}
+  #side,#pane{background:rgba(21,17,18,.55);border-radius:16px;padding:12px;min-width:0}
+  #friends{max-height:38vh;overflow-y:auto;margin-top:10px}
+  #friends button{display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px;background:transparent;text-align:left}
+  #friends button.active{background:rgba(194,37,92,.4)}
+  .dp{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(45deg,#c2255c,#ff8a3d)}
+  .msg{animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}}
+  #row{display:flex;gap:8px}
+  #row input{flex:1;min-width:0}
+  #row button{width:auto;padding:0 20px;margin-top:8px}
+  #logout{max-width:160px}
+  @media (max-width:640px){#chat{grid-template-columns:1fr}#friends{max-height:20vh}}
+  @media (prefers-reduced-motion:reduce){.msg{animation:none}}
+  nav{display:flex;gap:8px;margin-bottom:14px}
+  nav button,.soft{background:#3a2e31;margin-top:0}
+  nav button.on{background:linear-gradient(90deg,#c2255c,#b84a0c)}
+  button:disabled{opacity:.5;cursor:not-allowed;filter:none}
+  .card{background:rgba(21,17,18,.55);border-radius:16px;padding:14px;margin-bottom:12px;text-align:left}
+  #status{display:flex;gap:12px;overflow-x:auto}
+  #status button{width:auto;min-width:96px;margin:0}
+  #row .soft{padding:0 14px}
+  img.dp{object-fit:cover}
+  .badge{margin-left:auto;background:#ff8a3d;color:#151112;border-radius:10px;padding:0 8px}
+  .msg.seen::after{content:" ✓ Seen";font-size:11px;opacity:.75}
+  .msg .del{width:auto;min-height:24px;margin:0 0 0 8px;padding:0 6px;background:transparent}
+  #typing{min-height:18px;margin:0;font-size:13px}
+  .msg img{display:block;max-width:100%;border-radius:8px}
+  .msg a{color:#ffd9a8}
+  body{background-size:160% 160%;animation:drift 14s ease-in-out infinite alternate}
+  @keyframes drift{to{background-position:100% 100%}}
+  main,#side,#pane,.card{backdrop-filter:blur(18px)}
+  .card,#friends button{animation:pop .4s ease both}
+  button:not(:disabled){transition:transform .2s,filter .2s}
+  button:not(:disabled):hover{transform:translateY(-2px)}
+  @media (prefers-reduced-motion:reduce){body,.card,#friends button{animation:none}button{transition:none !important}}
+  /* final polish */
+  main.wide{width:min(1100px,96vw);margin:16px 0}
+  main.wide h1{margin:0;background:linear-gradient(90deg,#ff5c93,#ff9a4d);-webkit-background-clip:text;background-clip:text;color:transparent}
+  main.wide #welcome{margin:4px 0 14px;font-size:14px}
+  button{width:auto;min-height:40px;margin-top:8px;padding:0 18px;font-size:14px;border-radius:999px}
+  #loggedOut button,#setup button{width:100%;min-height:48px}
+  nav{justify-content:center;flex-wrap:wrap}
+  nav button{margin:0}
+  input{min-height:42px;font-size:15px;transition:border-color .2s,box-shadow .2s}
+  input:focus{outline:none;border-color:#ff8a3d;box-shadow:0 0 0 3px rgba(255,138,61,.3)}
+  input[type=file]{padding:8px;font-size:13px}
+  #chat{grid-template-columns:270px 1fr}
+  #side #open{width:100%}
+  #friends button,#glist button{border-radius:14px}
+  #friends button{width:100%}
+  #messages{height:55vh;padding-right:4px}
+  .msg{margin:0}
+  #home,#groups,#settings{max-width:640px;margin:0 auto}
+  #home button,#groups button,#settings button{margin-right:8px}
+  .card{border:1px solid rgba(255,255,255,.08)}
+  #gmessages{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+  #logout{display:block;margin:12px auto 0;background:#3a2e31}
+  @media (max-width:640px){#chat{grid-template-columns:1fr}#messages{height:45vh}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Talkative</h1>
+
+  <section id="loggedOut">
+    <p>Talk freely. Sign in to start.</p>
+    <button id="login">Sign in with Google</button>
+  </section>
+
+  <section id="loggedIn" hidden>
+    <p id="welcome"></p>
+    <div id="setup" hidden>
+      <label for="username">Choose a username</label>
+      <input id="username" maxlength="20" autocomplete="off" placeholder="like moazzam_01">
+      <button id="save">Save username</button>
+    </div>
+    <div id="app" hidden>
+      <nav aria-label="Pages">
+        <button data-page="chat" class="on">Chats</button>
+        <button data-page="groups">Groups</button>
+        <button data-page="home">Home</button>
+        <button data-page="settings">Settings</button>
+      </nav>
+    <div id="chat">
+      <div id="side">
+        <input id="friend" aria-label="Friend's username" placeholder="Friend's username" maxlength="21" autocomplete="off">
+        <button id="open">Search</button>
+        <div id="result"></div>
+        <div id="requests"></div>
+        <div id="friends"></div>
+      </div>
+      <div id="pane">
+        <p id="empty">Pick a friend or type a username to start.</p>
+        <div id="room" hidden>
+          <p id="with"></p>
+          <nav><button id="unfollow">Unfollow</button><button id="block">Block</button><button id="report">Report</button></nav>
+          <div id="messages" aria-live="polite"></div>
+          <p id="typing"></p>
+          <div id="row">
+            <button class="soft" id="attach" aria-label="Send a photo or file">+</button>
+            <input id="file" type="file" hidden>
+            <input id="text" aria-label="Message" placeholder="Type a message" maxlength="1000" autocomplete="off">
+            <button id="send">Send</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="groups" hidden>
+      <div class="card">
+        <input id="gname" aria-label="New group name" placeholder="New group name" maxlength="40">
+        <button id="gcreate">Create group</button>
+        <div id="glist"></div>
+      </div>
+      <div class="card" id="groom" hidden>
+        <strong id="gtitle"></strong>
+        <p id="gmembers"></p>
+        <input id="gadd" aria-label="Add a friend by username" placeholder="Add a friend by username" maxlength="21">
+        <button id="gaddbtn">Add friend</button>
+        <div id="gmessages" aria-live="polite" style="max-height:40vh;overflow-y:auto"></div>
+        <input id="gtext" aria-label="Group message" placeholder="Message the group" maxlength="1000">
+        <button id="gsend">Send</button>
+        <button id="gleave" class="soft">Leave group</button>
+      </div>
+    </div>
+    <div id="home" hidden>
+      <div class="card">
+        <strong>Status</strong>
+        <div id="status">
+          </div>
+        <div id="viewer"></div>
+        <input id="storytext" aria-label="Story text" placeholder="Story text" maxlength="200">
+        <input id="storyphoto" aria-label="Story photo" type="file" accept="image/*">
+        <button id="addstory">Add story</button>
+      </div>
+      <div class="card">
+        <input id="post" aria-label="Write a post" placeholder="Share something" maxlength="500">
+        <button id="publish">Post</button>
+      </div>
+      <div id="feed"></div>
+      <div class="card"><strong>Your points</strong><p id="points"></p></div>
+    </div>
+    <div id="settings" hidden>
+      <div class="card">
+        <label for="newname">Change username</label>
+        <input id="newname" maxlength="20" autocomplete="off">
+        <button id="rename">Save new username</button>
+      </div>
+      <div class="card"><strong>Privacy</strong><p>Your email is not shown to other users. Messages are not end-to-end encrypted yet, so don't share private things.</p></div>
+      <div class="card">
+        <label for="avatar">Change DP</label>
+        <input id="avatar" type="file" accept="image/*">
+        <label for="bio">Bio (everyone logged in can see your DP and bio)</label>
+        <input id="bio" maxlength="160">
+        <button id="savebio">Save bio</button>
+        <button id="notify" class="soft">Turn on notifications</button>
+        <strong>Blocked people</strong>
+        <div id="blocked"></div>
+        <button id="remove" class="soft">Delete account</button>
+      </div>
+    </div>
+    </div>
+    <button id="logout">Sign out</button>
+  </section>
+
+  <p id="error" role="alert"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  if (SUPABASE_KEY.startsWith("PASTE_")) {
+    $("error").textContent = "Add your publishable key in config.js first.";
+  } else {
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let userId = null;
+    let friendId = null;
+    let channel = null;
+
+    function addMessage(m) {
+      if (document.getElementById("m" + m.id)) return;
+      const div = document.createElement("div");
+      div.id = "m" + m.id;
+      div.className = m.sender === userId ? "msg mine" : "msg";
+      div.textContent = m.body; // textContent keeps messages from running as code
+      if (m.file_path) attach(div, m);
+      if (m.sender === userId) {
+        div.classList.toggle("seen", !!m.read_at);
+        const x = button("✕", async () => {
+          if (!confirm("Delete this message for both of you?")) return;
+          const { error } = await db.from("messages").delete().eq("id", m.id);
+          if (error) $("error").textContent = error.message;
+          else { div.remove(); if (m.file_path) db.storage.from("files").remove([m.file_path]); }
+        });
+        x.className = "del";
+        x.setAttribute("aria-label", "Delete message");
+        div.append(x);
+      }
+      $("messages").appendChild(div);
+      $("messages").scrollTop = $("messages").scrollHeight;
+    }
+
+    async function loadMessages() {
+      const friend = friendId;
+      if (!friend) return;
+      const { data, error } = await db.from("messages").select("*")
+        .or(`and(sender.eq.${userId},receiver.eq.${friend}),and(sender.eq.${friend},receiver.eq.${userId})`)
+        .order("id", { ascending: false }).limit(100);
+      if (error) { $("error").textContent = error.message; return; }
+      if (friend !== friendId) return;
+      $("messages").textContent = "";
+      data.reverse().forEach(addMessage);
+      markRead();
+    }
+
+    function showPage(page) {
+      for (const id of ["chat", "groups", "home", "settings"]) $(id).hidden = id !== page;
+      for (const b of document.querySelectorAll("nav button")) b.classList.toggle("on", b.dataset.page === page);
+      $("error").textContent = "";
+      if (page === "settings") loadBlocked();
+      if (page === "groups") loadGroups();
+      if (page === "home") { loadFeed(); loadStories(); }
+      if (page === "chat") markRead();
+    }
+
+    function openChat(id, name) {
+      friendId = id;
+      $("typing").textContent = "";
+      $("error").textContent = "";
+      $("with").textContent = "Chat with @" + name;
+      $("messages").textContent = "";
+      $("empty").hidden = true;
+      $("room").hidden = false;
+      markActive();
+      loadMessages();
+    }
+
+    function markActive() {
+      for (const b of $("friends").children) b.classList.toggle("active", b.dataset.id === friendId);
+    }
+
+    let timer = null;
+    let group = null;
+    let gchannel = null;
+
+    function button(text, action) {
+      const b = document.createElement("button");
+      b.textContent = text;
+      b.onclick = action;
+      return b;
+    }
+
+    async function change(query) {
+      const { error } = await query;
+      $("error").textContent = error ? error.message : "";
+      await loadFriends();
+      $("result").textContent = "";
+    }
+
+    const onlineSet = async (ids) => new Set((await db.rpc("online_users", { ids })).data || []);
+    const status = (set, id) => (set.has(id) ? "🟢 online" : "⚪ offline");
+
+    // Friends are people whose follow request was accepted
+    async function loadFriends() {
+      const me = userId;
+      if (!me) return;
+      const { data, error } = await db.from("connections").select("*");
+      if (error || me !== userId) return;
+      const other = (c) => (c.requester === me ? c.addressee : c.requester);
+      const ids = data.map(other);
+      const [res, online] = await Promise.all([
+        db.from("profiles").select("id,username,avatar").in("id", ids), onlineSet(ids)]);
+      const unread = (await db.from("messages").select("sender").eq("receiver", me).is("read_at", null)).data || [];
+      if (res.error || me !== userId) return;
+      const friends = [], requests = [];
+      for (const c of data) {
+        const p = res.data.find((x) => x.id === other(c));
+        if (!p) continue;
+        if (c.accepted) {
+          const b = button("@" + p.username + " " + status(online, p.id), () => openChat(p.id, p.username));
+          b.dataset.id = p.id;
+          b.prepend(picture(p));
+          const count = unread.filter((m) => m.sender === p.id).length;
+          if (count) {
+            const badge = document.createElement("span");
+            badge.className = "badge";
+            badge.textContent = count;
+            b.append(badge);
+          }
+          friends.push(b);
+        } else if (c.addressee === me) {
+          const match = { requester: p.id, addressee: me };
+          requests.push(
+            button("Accept @" + p.username, () => change(db.from("connections").update({ accepted: true }).match(match))),
+            button("Reject @" + p.username, () => change(db.from("connections").delete().match(match))));
+        }
+      }
+      document.title = unread.length ? "(" + unread.length + ") Talkative" : "Talkative";
+      $("friends").replaceChildren(...friends);
+      $("requests").replaceChildren(...requests);
+      markActive();
+    }
+
+    async function search(name) {
+      const { data: p, error } = await db.from("profiles").select("id,username,avatar,bio").eq("username", name).maybeSingle();
+      if (error || !p || p.id === userId) {
+        $("result").textContent = "";
+        $("error").textContent = error ? error.message : "No other user with that username.";
+        return;
+      }
+      $("error").textContent = "";
+      const [links, online] = await Promise.all([db.from("connections").select("*"), onlineSet([p.id])]);
+      const c = (links.data || []).find((x) => x.requester === p.id || x.addressee === p.id);
+      const info = document.createElement("p");
+      info.textContent = "@" + p.username + " " + status(online, p.id);
+      let action;
+      if (!c) action = button("Follow", async () => {
+        await change(db.from("connections").insert({ addressee: p.id }));
+        search(name);
+      });
+      else if (c.accepted) action = button("Message", () => openChat(p.id, p.username));
+      else action = button(c.requester === userId ? "Request sent" : "Accept it in the list below", null);
+      action.disabled = !!c && !c.accepted;
+      const about = document.createElement("p");
+      about.textContent = p.bio || "";
+      $("result").replaceChildren(picture(p), info, about, action);
+    }
+
+    function picture(p) {
+      const el = document.createElement(p.avatar ? "img" : "span");
+      el.className = "dp";
+      if (p.avatar) { el.src = p.avatar; el.alt = ""; }
+      else el.textContent = p.username[0].toUpperCase();
+      return el;
+    }
+
+    async function attach(div, m) {
+      const { data } = await db.storage.from("files").createSignedUrl(m.file_path, 3600);
+      if (!data) return;
+      const link = document.createElement("a");
+      link.href = data.signedUrl;
+      link.target = "_blank";
+      link.rel = "noopener";
+      if (/\.(jpe?g|png|gif|webp)$/i.test(m.file_name)) {
+        const img = document.createElement("img");
+        img.src = data.signedUrl;
+        img.alt = m.file_name;
+        link.append(img);
+      } else link.textContent = "📎 " + m.file_name;
+      if (div.firstChild?.nodeType === 3) div.firstChild.remove();
+      div.prepend(link);
+    }
+
+    $("attach").onclick = () => $("file").click();
+    $("file").onchange = async () => {
+      const file = $("file").files[0], to = friendId;
+      $("file").value = "";
+      if (!file || !to) return;
+      if (file.size > 5 * 1024 * 1024) { $("error").textContent = "Files must be under 5 MB."; return; }
+      $("error").textContent = "Uploading…";
+      const path = userId + "/" + to + "/" + crypto.randomUUID();
+      const up = await db.storage.from("files").upload(path, file);
+      if (up.error) { $("error").textContent = up.error.message; return; }
+      const { data, error } = await db.from("messages")
+        .insert({ receiver: to, body: file.name.slice(0, 200), file_path: path, file_name: file.name.slice(0, 200) })
+        .select().single();
+      $("error").textContent = error ? error.message : "";
+      if (!error && to === friendId) addMessage(data);
+    };
+
+    async function markRead() {
+      if (!friendId || document.hidden || $("chat").hidden || $("app").hidden) return;
+      await db.rpc("mark_read", { friend: friendId });
+      loadFriends();
+    }
+    document.addEventListener("visibilitychange", markRead);
+
+    let typingTimer = null;
+    let lastTyped = 0;
+    $("text").oninput = async () => {
+      if (!friendId || Date.now() - lastTyped < 2000) return;
+      lastTyped = Date.now();
+      await db.from("typing").upsert({ from_id: userId, to_id: friendId, at: new Date().toISOString() });
+    };
+
+    async function tick() {
+      await db.rpc("ping");
+      loadFriends();
+    }
+
+    function listen() {
+      if (channel) return;
+      tick();
+      timer = setInterval(tick, 20000);
+      channel = db.channel("messages")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, ({ new: m }) => {
+          const other = m.sender === userId ? m.receiver : m.sender;
+          if (other === friendId) { addMessage(m); $("typing").textContent = ""; markRead(); }
+          if (m.receiver === userId && document.hidden && window.Notification && Notification.permission === "granted")
+            new Notification("Talkative", { body: "You have a new message" });
+          loadFriends();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "connections" }, () => {
+          loadFriends();
+          const name = $("friend").value.trim().toLowerCase().replace(/^@/, "");
+          if ($("result").hasChildNodes() && name) search(name);
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, ({ new: m }) => {
+          const el = document.getElementById("m" + m.id);
+          if (el && m.sender === userId) el.classList.toggle("seen", !!m.read_at);
+        })
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, ({ old }) => {
+          document.getElementById("m" + old.id)?.remove();
+          loadFriends();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "typing" }, ({ new: t }) => {
+          if (t.from_id !== friendId || t.to_id !== userId) return;
+          $("typing").textContent = "typing…";
+          clearTimeout(typingTimer);
+          typingTimer = setTimeout(() => { $("typing").textContent = ""; }, 3000);
+        })
+        .subscribe((status) => { if (status === "SUBSCRIBED") { loadFriends(); loadMessages(); } });
+    }
+
+    function closeChat() {
+      friendId = null;
+      clearInterval(timer);
+      if (gchannel) db.removeChannel(gchannel);
+      gchannel = group = null;
+      $("glist").textContent = $("gmessages").textContent = $("gmembers").textContent = $("gtext").value = "";
+      $("groom").hidden = true;
+      document.title = "Talkative";
+      $("bio").value = $("avatar").value = "";
+      $("result").textContent = $("requests").textContent = "";
+      if (channel) db.removeChannel(channel);
+      channel = null;
+      $("messages").textContent = $("friends").textContent = $("blocked").textContent = $("feed").textContent = $("status").textContent = $("viewer").textContent = $("storytext").value = $("storyphoto").value = "";
+      $("empty").hidden = false;
+      $("friend").value = $("text").value = "";
+      $("room").hidden = $("app").hidden = true;
+      showPage("chat");
+      document.querySelector("main").classList.remove("wide");
+    }
+
+    async function showProfile() {
+      const { data, error } = await db.from("profiles")
+        .select("username,bio").eq("id", userId).maybeSingle();
+      if (error) { $("error").textContent = error.message; return; }
+      $("setup").hidden = !!data;
+      $("bio").value = data?.bio || "";
+      $("welcome").textContent = data ? "Welcome, @" + data.username + "!" : "One last step.";
+      $("app").hidden = !data;
+      document.querySelector("main").classList.toggle("wide", !!data);
+      if (data) listen();
+    }
+
+    db.auth.onAuthStateChange((event, session) => {
+      const newId = session ? session.user.id : null;
+      if (newId !== userId) closeChat();
+      userId = newId;
+      $("loggedOut").hidden = !!session;
+      $("loggedIn").hidden = !session;
+      $("error").textContent = "";
+      // Run the database call after this callback finishes
+      if (session) setTimeout(showProfile, 0);
+    });
+
+    $("save").onclick = async () => {
+      const username = $("username").value.trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+        $("error").textContent = "Use 3 to 20 letters, numbers or _ (no spaces).";
+        return;
+      }
+      const { error } = await db.from("profiles").insert({ id: userId, username });
+      if (error) {
+        $("error").textContent = error.code === "23505" ? "That username is taken. Try another." : error.message;
+        return;
+      }
+      $("error").textContent = "";
+      showProfile();
+    };
+
+    $("open").onclick = () => search($("friend").value.trim().toLowerCase().replace(/^@/, ""));
+
+    let sending = false;
+    async function send() {
+      const body = $("text").value.trim();
+      if (!body || !friendId || sending) return;
+      sending = true;
+      const { data, error } = await db.from("messages")
+        .insert({ receiver: friendId, body }).select().single();
+      sending = false;
+      if (error) {
+        $("error").textContent = error.code === "42501" ? "You can message only after a follow request is accepted (and nobody is blocked)." : error.message;
+        return;
+      }
+      $("error").textContent = "";
+      $("text").value = "";
+      if (data.receiver === friendId) addMessage(data);
+    }
+    $("send").onclick = send;
+    $("text").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) send(); };
+
+    for (const b of document.querySelectorAll("nav button")) b.onclick = () => showPage(b.dataset.page);
+
+    $("rename").onclick = async () => {
+      const username = $("newname").value.trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+        $("error").textContent = "Use 3 to 20 letters, numbers or _ (no spaces).";
+        return;
+      }
+      const { error } = await db.from("profiles").update({ username }).eq("id", userId);
+      if (error) {
+        $("error").textContent = error.code === "23505" ? "That username is taken. Try another." : error.message;
+        return;
+      }
+      $("newname").value = "";
+      $("error").textContent = "";
+      showProfile();
+    };
+
+    async function loadBlocked() {
+      const { data, error } = await db.from("blocks").select("blocked");
+      if (error) return;
+      const res = await db.from("profiles").select("id,username").in("id", data.map((b) => b.blocked));
+      if (res.error) return;
+      $("blocked").replaceChildren(...res.data.map((p) => {
+        const b = document.createElement("button");
+        b.className = "soft";
+        b.textContent = "Unblock @" + p.username;
+        b.onclick = async () => {
+          const { error } = await db.from("blocks").delete().eq("blocked", p.id);
+          if (error) $("error").textContent = error.message;
+          loadBlocked();
+        };
+        return b;
+      }));
+    }
+
+    $("unfollow").onclick = async () => {
+      const id = friendId;
+      if (!id || !confirm("Unfollow this person?")) return;
+      await change(db.from("connections").delete().or(`requester.eq.${id},addressee.eq.${id}`));
+      friendId = null;
+      $("room").hidden = true;
+      $("empty").hidden = false;
+    };
+
+    $("block").onclick = async () => {
+      if (!friendId || !confirm("Block this person?")) return;
+      const { error } = await db.from("blocks").insert({ blocked: friendId });
+      $("error").textContent = !error ? "Blocked. You can unblock in Settings."
+        : error.code === "23505" ? "Already blocked." : error.message;
+      loadBlocked();
+    };
+
+    $("report").onclick = async () => {
+      const person = friendId;
+      const reason = person && prompt("What is wrong?");
+      if (!reason || !reason.trim()) return;
+      const { error } = await db.from("reports").insert({ reported: person, reason: reason.trim().slice(0, 500) });
+      $("error").textContent = error ? error.message : "Report sent.";
+    };
+
+    async function names(ids) {
+      const { data } = await db.from("profiles").select("id,username").in("id", ids);
+      return Object.fromEntries((data || []).map((p) => [p.id, p.username]));
+    }
+
+    async function loadFeed() {
+      const { data, error } = await db.from("posts").select("*").order("id", { ascending: false }).limit(30);
+      if (error) { $("error").textContent = error.message; return; }
+      const ids = data.map((x) => x.id);
+      const [likes, comments, points] = await Promise.all([
+        db.from("likes").select("*").in("post_id", ids),
+        db.from("comments").select("*").in("post_id", ids).order("id"),
+        db.rpc("my_points")]);
+      const all = comments.data || [];
+      const n = await names([...data, ...all].map((x) => x.author));
+      const total = points.data || 0;
+      $("points").textContent = total + " points · Level " + (Math.floor(total / 100) + 1);
+      const line = (who, body) => {
+        const el = document.createElement("p");
+        const name = document.createElement("strong");
+        name.textContent = "@" + who + " ";
+        el.append(name, body);
+        return el;
+      };
+      const run = async (query) => {
+        const { error } = await query;
+        if (error) $("error").textContent = error.message;
+        else loadFeed();
+      };
+      $("feed").replaceChildren(...data.map((x) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        const mine = (likes.data || []).filter((l) => l.post_id === x.id);
+        const liked = mine.some((l) => l.user_id === userId);
+        const like = button((liked ? "♥ " : "♡ ") + mine.length, () => run(liked
+          ? db.from("likes").delete().match({ post_id: x.id, user_id: userId })
+          : db.from("likes").insert({ post_id: x.id })));
+        const input = document.createElement("input");
+        input.placeholder = "Write a comment, then press Enter";
+        input.maxLength = 300;
+        input.onkeydown = (e) => {
+          const body = input.value.trim();
+          if (e.key === "Enter" && !e.isComposing && body) run(db.from("comments").insert({ post_id: x.id, body }));
+        };
+        card.append(line(n[x.author], x.body), like,
+          ...all.filter((c) => c.post_id === x.id).map((c) => line(n[c.author], c.body)), input);
+        return card;
+      }));
+    }
+
+    $("publish").onclick = async () => {
+      const body = $("post").value.trim();
+      if (!body) return;
+      const { error } = await db.from("posts").insert({ body });
+      if (error) { $("error").textContent = error.message; return; }
+      $("post").value = "";
+      loadFeed();
+    };
+
+    async function saveProfile(values) {
+      const { error } = await db.from("profiles").update(values).eq("id", userId);
+      $("error").textContent = error ? error.message : "Saved.";
+    }
+    $("savebio").onclick = () => saveProfile({ bio: $("bio").value.trim() });
+
+    $("avatar").onchange = async () => {
+      const file = $("avatar").files[0];
+      if (!file) return;
+      try {
+        const img = await createImageBitmap(file);
+        const side = Math.min(img.width, img.height);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 96;
+        canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 96, 96);
+        await saveProfile({ avatar: canvas.toDataURL("image/jpeg", 0.8) });
+        loadFriends();
+      } catch {
+        $("error").textContent = "Please choose a JPG or PNG photo.";
+      }
+    };
+
+    $("notify").onclick = async () => {
+      const answer = window.Notification ? await Notification.requestPermission() : "denied";
+      $("error").textContent = answer === "granted" ? "Notifications are on." : "Notifications are blocked in this browser.";
+    };
+
+    $("remove").onclick = async () => {
+      if (prompt("This deletes your account, messages and posts forever. Type DELETE") !== "DELETE") return;
+      const sent = await db.from("messages").select("file_path").eq("sender", userId).not("file_path", "is", null);
+      if (sent.data?.length) await db.storage.from("files").remove(sent.data.map((m) => m.file_path));
+      const { error } = await db.rpc("delete_me");
+      if (error) { $("error").textContent = error.message; return; }
+      await db.auth.signOut({ scope: "local" });
+      location.reload();
+    };
+
+    async function loadStories() {
+      const me = userId;
+      const since = new Date(Date.now() - 86400000).toISOString();
+      const { data, error } = await db.from("stories").select("*").gt("created_at", since).order("id", { ascending: false });
+      if (error) { $("error").textContent = error.message; return; }
+      const n = await names(data.map((s) => s.author));
+      if (me !== userId) return;
+      $("status").replaceChildren(...data.map((s) => button("◉ @" + n[s.author], () => {
+        const box = $("viewer");
+        box.replaceChildren();
+        if (s.image) {
+          const img = document.createElement("img");
+          img.src = s.image;
+          img.alt = "Story photo";
+          img.style.maxWidth = "100%";
+          box.append(img);
+        }
+        const text = document.createElement("p");
+        text.textContent = "@" + n[s.author] + ": " + (s.body || "");
+        box.append(text, button("Close", () => box.replaceChildren()));
+        if (s.author === me) box.append(button("Delete story", async () => {
+          const { error } = await db.from("stories").delete().eq("id", s.id);
+          if (error) $("error").textContent = error.message;
+          box.replaceChildren();
+          loadStories();
+        }));
+      })));
+    }
+
+    $("addstory").onclick = async () => {
+      const file = $("storyphoto").files[0];
+      const body = $("storytext").value.trim() || null;
+      if (!file && !body) return;
+      let image = null;
+      try {
+        if (file) {
+          const img = await createImageBitmap(file);
+          const scale = Math.min(1, 720 / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          image = canvas.toDataURL("image/jpeg", 0.75);
+        }
+      } catch {
+        $("error").textContent = "Please choose a JPG or PNG photo.";
+        return;
+      }
+      const { error } = await db.from("stories").insert({ body, image });
+      if (error) { $("error").textContent = error.message; return; }
+      $("storytext").value = $("storyphoto").value = "";
+      $("error").textContent = "";
+      loadStories();
+    };
+
+    const fail = (error) => { $("error").textContent = error ? error.message : ""; return !!error; };
+
+    async function loadGroups() {
+      const { data, error } = await db.from("groups").select("*").order("id");
+      if (fail(error)) return;
+      $("glist").replaceChildren(...data.map((g) => button(g.name, () => { group = g; openGroup(); })));
+      if (group && !data.some((g) => g.id === group.id)) { group = null; $("groom").hidden = true; }
+      if (group) openGroup();
+      if (!gchannel) gchannel = db.channel("groups")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_messages" }, ({ new: m }) => {
+          if (group && m.group_id === group.id) openGroup();
+        }).subscribe();
+    }
+
+    async function openGroup() {
+      const g = group;
+      const [members, messages] = await Promise.all([
+        db.from("group_members").select("user_id").eq("group_id", g.id),
+        db.from("group_messages").select("*").eq("group_id", g.id).order("id", { ascending: false }).limit(100)]);
+      if (fail(members.error || messages.error)) return;
+      const list = messages.data.reverse();
+      const n = await names([...members.data.map((m) => m.user_id), ...list.map((m) => m.sender)]);
+      if (g !== group) return;
+      $("groom").hidden = false;
+      $("gtitle").textContent = g.name;
+      $("gmembers").textContent = members.data.map((m) => "@" + n[m.user_id]).join(", ");
+      $("gadd").hidden = $("gaddbtn").hidden = g.owner !== userId;
+      $("gleave").textContent = g.owner === userId ? "Delete group" : "Leave group";
+      $("gmessages").replaceChildren(...list.map((m) => {
+        const el = document.createElement("p");
+        el.className = m.sender === userId ? "msg mine" : "msg";
+        el.textContent = "@" + n[m.sender] + ": " + m.body;
+        return el;
+      }));
+      $("gmessages").scrollTop = $("gmessages").scrollHeight;
+    }
+
+    $("gcreate").onclick = async () => {
+      const name = $("gname").value.trim();
+      if (!name) return;
+      const { error } = await db.rpc("create_group", { group_name: name });
+      if (fail(error)) return;
+      $("gname").value = "";
+      loadGroups();
+    };
+
+    $("gaddbtn").onclick = async () => {
+      const name = $("gadd").value.trim().toLowerCase().replace(/^@/, "");
+      const found = await db.from("profiles").select("id").eq("username", name).maybeSingle();
+      if (!found.data) { $("error").textContent = "No user with that username."; return; }
+      const { error } = await db.from("group_members").insert({ group_id: group.id, user_id: found.data.id });
+      if (error) { $("error").textContent = "Could not add. Add only accepted friends who aren't already in the group."; return; }
+      $("gadd").value = $("error").textContent = "";
+      openGroup();
+    };
+
+    $("gsend").onclick = async () => {
+      const body = $("gtext").value.trim();
+      if (!body || !group) return;
+      $("gtext").value = "";
+      const { error } = await db.from("group_messages").insert({ group_id: group.id, body });
+      if (fail(error)) $("gtext").value = body;
+      else openGroup();
+    };
+    $("gtext").onkeydown = (e) => { if (e.key === "Enter" && !e.isComposing) $("gsend").onclick(); };
+
+    $("gleave").onclick = async () => {
+      if (!group || !confirm($("gleave").textContent + "?")) return;
+      const { error } = group.owner === userId
+        ? await db.from("groups").delete().eq("id", group.id)
+        : await db.from("group_members").delete().match({ group_id: group.id, user_id: userId });
+      if (fail(error)) return;
+      group = null;
+      $("groom").hidden = true;
+      loadGroups();
+    };
+
+    $("login").onclick = async () => {
+      const { error } = await db.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: location.origin + location.pathname,
+          queryParams: { prompt: "select_account" } // always ask which Gmail
+        }
+      });
+      if (error) $("error").textContent = error.message;
+    };
+
+    $("logout").onclick = async () => {
+      const { error } = await db.auth.signOut();
+      if (error) $("error").textContent = error.message;
+    };
+  }
+</script>
+</body>
+</html>
